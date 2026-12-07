@@ -182,6 +182,7 @@ body { touch-action: none; user-select: none; }
 <script>
 
 const playlist = [
+    { title: "frost children - falling", src: "falling.mp3" },
      { title: "nine vicious - electric feel", src: "electricfeel.mp3" },
      { title: "feng - 2023 summer", src: "2023summer.mp3" },
     { title: "2hollis - skin", src: "skin.mp3" },
@@ -316,7 +317,7 @@ window.onload = () => {
     const c = document.getElementById('web');
     const x = c.getContext('2d');
     // change these to your own words
-    const WORDS = ['n4ngda was here', 'imphal after dark', 'one more song', 'still awake?', 'caught in the thread'];
+    const WORDS = ['n4ngda was here', 'why is it dark', 'one more song', 'still awake?', 'caught in the thread'];
     const CHARS = 'n4ngda01/\\:;.~=+';
     const SPOKES = 22;   // more = more lines
     let lastPluck = 0, nodes, threads, ghosts = [], mouse = { x: -999, y: -999 }, last = 0;

@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>n4ngda</title>
+<meta name="author" content="n4ngda">
+
+<style>
+html,
+body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    color: #ffffff;
+}
+
+html {
+    background-color: #000000;
+}
+
+body {
+    min-height: 100vh;
+    font-family: "Times New Roman", serif;
+    background-color: transparent;
+}
+
+
+#bg-image {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: -1;
+}
+
+/* keeps text readable over the bright background */
+#main {
+    text-shadow: 0 0 4px #000000, 0 0 8px #000000;
+}
+
+
+::-webkit-scrollbar {
+    width: 5px;  
+    height: 5px; 
+}
+
+::-webkit-scrollbar-track {
+    background: #000000; 
+}
+
+::-webkit-scrollbar-thumb {
+    background: #222222; 
+    border-radius: 0px;  
+    transition: background 0.3s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #444444; 
+}
+
+
+html {
+    scrollbar-width: thin;
+    scrollbar-color: #222222 #000000;
+}
+
+
+#gate {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #000000;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    text-align: center;
+}
+
+.gate-btn {
+    color: #888888;
+    background: none;
+    border: none;
+    font-family: monospace;
+    font-size: 16px;
+    text-decoration: underline;
+    cursor: pointer;
+    margin-top: 15px;
+}
+
+.gate-btn:hover {
+    color: #ffffff;
+}
+
+
+#main {
+    display: none;
+    min-height: 100vh;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+#timezone {
+    font-size: 18px;
+    color: #ffffff;
+}
+
+
+a {
+    color: #ffffff;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+a:hover {
+    background-color: #ffffff;
+    color: #000000;
+}
+
+
+.audio-container {
+    margin-top: 25px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.audio-label {
+    font-size: 15px;
+    font-style: italic;
+    color: #ffffff;
+    margin-bottom: 8px;
+}
+
+.audio-controls {
+    display: flex;
+    gap: 12px;
+    font-size: 14px;
+    font-family: monospace;
+}
+
+.audio-btn {
+    color: #ffffff;
+    cursor: pointer;
+    user-select: none;
+}
+
+.audio-btn:hover {
+    color: #ffffff;
+    text-decoration: underline;
+}
+
+#shuffle-btn.active {
+    color: #ffffff;
+}
+body { touch-action: none; user-select: none; }
+
+/* text sits in the corners so the web stays clear */
+#name, #timezone, #links, .audio-container { position: fixed; margin: 0; }
+#name { top: 20px; left: 24px; }
+#name font { font-size: 28px; }
+#timezone { top: 28px; right: 24px; font-size: 14px; }
+#links { bottom: 20px; left: 24px; text-align: left; }
+.audio-container { bottom: 20px; right: 24px; align-items: flex-end; }
+
+.theme-btn {
+    position: fixed;
+    top: 52px;
+    right: 24px;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    font-family: monospace;
+    font-size: 13px;
+    color: #888888;
+    cursor: pointer;
+    text-shadow: 0 0 4px #000000, 0 0 8px #000000;
+}
+.theme-btn:hover { color: #ffffff; text-decoration: underline; }
+
+@media (max-width: 800px) {
+    .theme-btn { top: 86px; right: auto; left: 50%; transform: translateX(-50%); }
+    #name { left: 0; right: 0; }
+    #timezone { top: 62px; left: 0; right: 0; }
+    #links { left: 12px; right: 12px; bottom: 90px; text-align: center; }
+    .audio-container { left: 0; right: 0; align-items: center; }
+}
+</style>
+
+<script>
+
+const playlist = [
+    { title: "Steve Lacy - Uuuu", src: "Uuuu.mp3" },
+];
+
+let currentIndex = 0;
+let isShuffle = false;
+let trackHistory = [];
+
+let audio, trackTitle, playBtn, shuffleBtn;
+
+const formatter = new Intl.DateTimeFormat([], {
+    timeZone: "Asia/Kolkata",
+    hour: "numeric",
+    minute: "numeric",
+    second: "numeric",
+    timeZoneName: "short"
+});
+
+function updateTime() {
+    const parts = formatter.formatToParts(new Date());
+
+    document.getElementById("time").textContent =
+        parts
+            .filter(part => part.type !== "timeZoneName")
+            .map(part => part.value)
+            .join("").toLowerCase();
+
+    document.getElementById("tz").textContent =
+        parts.find(part => part.type === "timeZoneName").value;
+}
+
+function loadTrack(index) {
+    currentIndex = index;
+    audio.src = playlist[currentIndex].src;
+    if(trackTitle) {
+        trackTitle.textContent = `now playing: ${playlist[currentIndex].title}`;
+    }
+}
+
+function togglePlay() {
+    if (audio.paused) {
+        setupAnalyser();
+        audio.play().catch(err => console.log(err));
+        playBtn.textContent = "[pause]";
+    } else {
+        audio.pause();
+        playBtn.textContent = "[play]";
+    }
+}
+
+function nextTrack() {
+    trackHistory.push(currentIndex);
+    if (isShuffle) {
+        let randomIndex;
+        do {
+            randomIndex = Math.floor(Math.random() * playlist.length);
+        } while (randomIndex === currentIndex && playlist.length > 1);
+        currentIndex = randomIndex;
+    } else {
+        currentIndex = (currentIndex + 1) % playlist.length;
+    }
+    loadTrack(currentIndex);
+    audio.play().catch(err => console.log(err));
+    playBtn.textContent = "[pause]";
+}
+
+function prevTrack() {
+    if (trackHistory.length > 0) {
+        currentIndex = trackHistory.pop();
+    } else {
+        currentIndex = (currentIndex - 1 + playlist.length) % playlist.length;
+    }
+    loadTrack(currentIndex);
+    audio.play().catch(err => console.log(err));
+    playBtn.textContent = "[pause]";
+}
+
+function toggleShuffle() {
+    isShuffle = !isShuffle;
+    if (isShuffle) {
+        shuffleBtn.textContent = "[shuffle: on]";
+        shuffleBtn.classList.add('active');
+    } else {
+        shuffleBtn.textContent = "[shuffle: off]";
+        shuffleBtn.classList.remove('active');
+        trackHistory = [];
+    }
+}
+
+
+// listens to the music so the web can react to it
+function setupAnalyser() {
+    if (window.n4Analyser) {
+        if (window.n4Ctx.state === 'suspended') window.n4Ctx.resume();
+        return;
+    }
+    try {
+        const ac = new (window.AudioContext || window.webkitAudioContext)();
+        const src = ac.createMediaElementSource(audio);
+        const an = ac.createAnalyser();
+        an.fftSize = 256;
+        an.smoothingTimeConstant = 0.75;
+        src.connect(an);
+        an.connect(ac.destination);
+        window.n4Ctx = ac;
+        window.n4Analyser = an;
+    } catch (err) {
+        console.log("No audio analyser:", err);
+    }
+}
+
+function unlockSite() {
+    document.getElementById('gate').style.display = 'none';
+    document.getElementById('main').style.display = 'flex';
+    window.n4Unlocked = true;
+    setupAnalyser();
+
+    audio.play().then(() => {
+        playBtn.textContent = "[pause]";
+    }).catch(err => {
+        console.log("Audio play blocked:", err);
+        playBtn.textContent = "[play]";
+    });
+
+    document.removeEventListener('keydown', unlockSite);
+}
+
+window.onload = () => {
+    updateTime();
+    setInterval(updateTime, 1000);
+
+    audio = document.getElementById('bg-audio');
+    trackTitle = document.getElementById('track-title');
+    playBtn = document.getElementById('play-btn');
+    shuffleBtn = document.getElementById('shuffle-btn');
+
+    audio.addEventListener('ended', nextTrack);
+
+    const themeBtn = document.getElementById('theme-btn');
+    themeBtn.textContent = `[theme: ${window.n4Theme()}]`;
+    themeBtn.addEventListener('click', () => {
+        themeBtn.textContent = `[theme: ${window.n4NextTheme()}]`;
+    });
+
+
+    loadTrack(currentIndex);
+
+
+    document.getElementById('enter-btn').addEventListener('click', unlockSite);
+    document.addEventListener('keydown', unlockSite);
+};
+</script>
+
+</head>
+
+<body>
+
+<canvas id="web" style="position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none"></canvas>
+<script>
+(() => {
+    const c = document.getElementById('web');
+    const x = c.getContext('2d');
+    const CHARS = 'n4ngda01/\\:;.~=+';
+    const INK = '#cfd8e0';
+    let mouse = { x: -999, y: -999 };
+    let freq = null, bassAvg = 0, glow = 0, lastBeat = 0, beat = false;
+    const song = () => document.getElementById('bg-audio');
+    const rand = (a, b) => a + Math.random() * (b - a);
+
+    // listens to the music: glow follows the bass, beat = a kick drum
+    function listen(t) {
+        beat = false;
+        const a = song(), an = window.n4Analyser;
+        let bass = 0;
+        if (an && a && !a.paused) {
+            if (!freq) freq = new Uint8Array(an.frequencyBinCount);
+            an.getByteFrequencyData(freq);
+            for (let i = 1; i < 7; i++) bass += freq[i];
+            bass /= 6 * 255;
+            if (bass > bassAvg * 1.18 && bass > 0.45 && t - lastBeat > 200) { lastBeat = t; beat = true; }
+            bassAvg = bassAvg * 0.94 + bass * 0.06;
+        }
+        glow += (bass - glow) * 0.15;
+    }
+
+    // the photo under the water (change the file name to use another picture)
+    const PHOTO = 'wallhaven-w5ejkr.jpg';
+    const photo = new Image();
+    photo.src = PHOTO;
+    photo.onload = () => ripple.fit();
+
+    const ripple = {
+        cs: 14, cols: 0, rows: 0, a: null, b: null, lastDrop: 0, bg: null,
+        init() {
+            this.cols = Math.ceil(c.width / this.cs) + 2;
+            this.rows = Math.ceil(c.height / this.cs) + 2;
+            this.a = new Float32Array(this.cols * this.rows);
+            this.b = new Float32Array(this.cols * this.rows);
+            this.fit();
+        },
+        // scale the photo to cover the screen, once, so drawing it is cheap
+        fit() {
+            if (!photo.complete || !photo.naturalWidth || !c.width) return;
+            const bg = document.createElement('canvas');
+            bg.width = c.width;
+            bg.height = c.height;
+            const s = Math.max(c.width / photo.naturalWidth, c.height / photo.naturalHeight);
+            const w = photo.naturalWidth * s, h = photo.naturalHeight * s;
+            bg.getContext('2d').drawImage(photo, (c.width - w) / 2, (c.height - h) / 2, w, h);
+            this.bg = bg;
+        },
+        poke(px, py, s) {
+            const i = Math.round(px / this.cs) + 1, j = Math.round(py / this.cs) + 1;
+            if (i > 0 && j > 0 && i < this.cols - 1 && j < this.rows - 1) this.a[j * this.cols + i] += s;
+        },
+        move(e) {
+            if (e.timeStamp - this.lastDrop > 50) { this.lastDrop = e.timeStamp; this.poke(mouse.x, mouse.y, 120); }
+        },
+        down(px, py) { this.poke(px, py, 900); },
+        // moves the water one frame forward
+        step() {
+            const { cols, rows } = this;
+            if (beat) this.poke(rand(0, c.width), rand(0, c.height), 500 + glow * 800);
+            if (Math.random() < 0.03) this.poke(rand(0, c.width), rand(0, c.height), 150);
+            const a = this.a, b = this.b;
+            for (let j = 1; j < rows - 1; j++) {
+                for (let i = 1; i < cols - 1; i++) {
+                    const k = j * cols + i;
+                    b[k] = ((a[k - 1] + a[k + 1] + a[k - cols] + a[k + cols]) / 2 - b[k]) * 0.975;
+                }
+            }
+            this.a = b;
+            this.b = a;
+        },
+        // how high the water is at any point on screen
+        field(px, py) {
+            const fi = px / this.cs + 1, fj = py / this.cs + 1;
+            const i = Math.floor(fi), j = Math.floor(fj), C = this.cols;
+            if (i < 0 || j < 0 || i >= C - 1 || j >= this.rows - 1) return 0;
+            const di = fi - i, dj = fj - j, a = this.a;
+            return a[j * C + i] * (1 - di) * (1 - dj) + a[j * C + i + 1] * di * (1 - dj)
+                 + a[(j + 1) * C + i] * (1 - di) * dj + a[(j + 1) * C + i + 1] * di * dj;
+        },
+        draw() {
+            const { cols, rows, cs } = this;
+            this.step();
+            // the photo, bent wherever the water moves
+            if (this.bg) {
+                const A = 0.3 + glow * 0.15;
+                x.globalAlpha = A;
+                x.drawImage(this.bg, 0, 0);
+                const w = this.a, half = cs / 2;
+                let tiles = 0;
+                for (let j = 1; j < rows - 1; j++) {
+                    for (let i = 1; i < cols - 1; i++) {
+                        const k = j * cols + i;
+                        const gx = w[k + 1] - w[k - 1], gy = w[k + cols] - w[k - cols];
+                        if (Math.abs(gx) + Math.abs(gy) < 12) continue;
+                        if (++tiles > 1200) break;
+                        const ox = Math.max(-14, Math.min(14, gx * 0.25));
+                        const oy = Math.max(-14, Math.min(14, gy * 0.25));
+                        const px = (i - 1) * cs - half, py = (j - 1) * cs - half;
+                        x.globalAlpha = 1;
+                        x.fillStyle = '#050505';
+                        x.fillRect(px, py, cs, cs);
+                        x.globalAlpha = A; // same brightness as the rest, so no visible squares
+                        x.drawImage(this.bg, Math.max(0, Math.min(c.width - cs, px + ox)), Math.max(0, Math.min(c.height - cs, py + oy)), cs, cs, px, py, cs, cs);
+                    }
+                }
+                x.globalAlpha = 1;
+            }
+            const RAMP = '.:-=+*#';
+            x.font = '11px monospace';
+            x.fillStyle = INK;
+            for (let j = 1; j < rows - 1; j++) {
+                for (let i = 1; i < cols - 1; i++) {
+                    const v = Math.min(1, Math.abs(this.a[j * cols + i]) / 60);
+                    const px = (i - 1) * cs, py = (j - 1) * cs;
+                    if (v < 0.04) {
+                        if ((i + j) % 2) continue;
+                        x.globalAlpha = 0.07 + glow * 0.08;
+                        x.fillText('.', px, py);
+                        continue;
+                    }
+                    x.globalAlpha = 0.12 + v * 0.8;
+                    x.fillText(RAMP[Math.min(RAMP.length - 1, Math.floor(v * RAMP.length))], px, py);
+                }
+            }
+            x.globalAlpha = 1;
+        }
+    };
+
+    // ================= theme: cross =================
+    // one big cross woven from fine mesh, like gauze; the water bends it
+    const CROSS_COLOR = '214, 58, 47';   // red (r, g, b) - change to taste
+    const cross = {
+        gap: 7, n: 0, jit: null, tone: null,
+        init() {
+            ripple.init();
+            this.n = Math.floor(Math.min(c.width, c.height) * 0.3 / this.gap);
+            const m = 2 * this.n + 1;
+            this.jit = Float32Array.from({ length: m * m * 2 }, () => rand(-0.6, 0.6));
+            this.tone = Float32Array.from({ length: m * 2 }, () => rand(0.5, 0.9));
+        },
+        move(e) { ripple.move(e); },
+        down(px, py) { ripple.down(px, py); },
+        inside(u, v) {
+            const t = 1 / 3;
+            return (Math.abs(u) <= t && Math.abs(v) <= 1) || (Math.abs(v) <= t && Math.abs(u) <= 1);
+        },
+        draw() {
+            ripple.step();
+            const n = this.n, m = 2 * n + 1, g = this.gap * (1 + glow * 0.05);
+            const cx = c.width / 2, cy = c.height / 2;
+            const px = new Float32Array(m * m), py = new Float32Array(m * m), en = new Float32Array(m * m);
+            const clamp = v => Math.max(-12, Math.min(12, v));
+            for (let j = 0; j < m; j++) {
+                for (let i = 0; i < m; i++) {
+                    const k = j * m + i;
+                    const rx = cx + (i - n) * g, ry = cy + (j - n) * g;
+                    const fx = ripple.field(rx + 7, ry) - ripple.field(rx - 7, ry);
+                    const fy = ripple.field(rx, ry + 7) - ripple.field(rx, ry - 7);
+                    px[k] = rx + clamp(fx * 0.15) + this.jit[k * 2];
+                    py[k] = ry + clamp(fy * 0.15) + this.jit[k * 2 + 1];
+                    en[k] = Math.min(1, Math.abs(ripple.field(rx, ry)) / 80);
+                }
+            }
+            x.lineWidth = 1;
+            // threads one way, then the other
+            for (let pass = 0; pass < 2; pass++) {
+                for (let a = 0; a < m; a++) {
+                    x.strokeStyle = `rgba(${CROSS_COLOR}, ${Math.min(1, this.tone[pass * m + a] + glow * 0.2)})`;
+                    x.beginPath();
+                    let pen = false;
+                    for (let b = 0; b < m - 1; b++) {
+                        const i0 = pass ? a : b, j0 = pass ? b : a, i1 = pass ? a : b + 1, j1 = pass ? b + 1 : a;
+                        const u = ((i0 + i1) / 2 - n) / n, v = ((j0 + j1) / 2 - n) / n;
+                        if (!this.inside(u, v)) { pen = false; continue; }
+                        const k0 = j0 * m + i0, k1 = j1 * m + i1;
+                        if (!pen) { x.moveTo(px[k0], py[k0]); pen = true; }
+                        x.lineTo(px[k1], py[k1]);
+                    }
+                    x.stroke();
+                }
+            }
+            // knots light up where the water moves
+            for (let k = 0; k < m * m; k++) {
+                if (en[k] < 0.15) continue;
+                const i = k % m, j = Math.floor(k / m);
+                if (!this.inside((i - n) / n, (j - n) / n)) continue;
+                x.fillStyle = `rgba(255, 200, 190, ${en[k] * 0.8})`;
+                x.fillRect(px[k] - 1, py[k] - 1, 2, 2);
+            }
+        }
+    };
+
+    // ================= switching themes =================
+    const THEMES = { cross, ripple };
+    const ORDER = Object.keys(THEMES);
+    let current = 'cross';
+    try { const saved = localStorage.getItem('n4-theme'); if (THEMES[saved]) current = saved; } catch (e) {}
+    let theme = THEMES[current];
+    window.n4Theme = () => current;
+    window.n4NextTheme = () => {
+        current = ORDER[(ORDER.indexOf(current) + 1) % ORDER.length];
+        try { localStorage.setItem('n4-theme', current); } catch (e) {}
+        theme = THEMES[current];
+        theme.init();
+        return current;
+    };
+
+    function size() {
+        c.width = innerWidth;
+        c.height = innerHeight;
+        theme.init();
+    }
+
+    addEventListener('pointermove', e => {
+        mouse = { x: e.clientX, y: e.clientY };
+        if (theme.move) theme.move(e);
+    });
+    addEventListener('pointerdown', e => {
+        // clicking the bottom strand skips through the song
+        const a = song();
+        if (window.n4Unlocked && a && a.duration && e.clientY > c.height - 18) {
+            a.currentTime = (e.clientX / c.width) * a.duration;
+            return;
+        }
+        if (e.target.closest && e.target.closest('a, button, .audio-btn')) return;
+        mouse = { x: e.clientX, y: e.clientY };
+        if (theme.down) theme.down(e.clientX, e.clientY);
+    });
+
+    function draw(t) {
+        x.fillStyle = '#050505';
+        x.fillRect(0, 0, c.width, c.height);
+        x.textAlign = 'center';
+        x.textBaseline = 'middle';
+        listen(t);
+        theme.draw(t);
+
+        // song progress: one strand along the bottom
+        const a = song();
+        if (window.n4Unlocked && a) {
+            const p = a.duration ? a.currentTime / a.duration : 0;
+            const y = c.height - 7;
+            x.font = '10px monospace';
+            x.fillStyle = INK;
+            for (let px = 4; px < c.width; px += 8) {
+                x.globalAlpha = px < p * c.width ? 0.5 : 0.14;
+                x.fillText('·', px, y);
+            }
+            x.globalAlpha = 0.95;
+            x.beginPath();
+            x.arc(p * c.width, y, 2.5 + glow * 2, 0, 7);
+            x.fill();
+            x.globalAlpha = 1;
+        }
+        requestAnimationFrame(draw);
+    }
+    addEventListener('resize', size);
+    size();
+    requestAnimationFrame(draw);
+})();
+</script>
+
+<div id="gate">
+    <font size="6"><i><b>「N4NGDA」</b></i></font>
+    <button id="enter-btn" class="gate-btn">[press any key to enter or click]</button>
+</div>
+
+<div id="main">
+    <div>
+
+        <span id="timezone">
+            <i>
+                TIME IN IMPHAL -
+                <span id="time">0:00 pm</span>
+                <span id="tz">IST</span>
+            </i>
+        </span>
+
+        <button id="theme-btn" class="theme-btn" type="button">[theme: cross]</button>
+
+        <div id="name">
+            <font size="12"><i><b>「N4NGDA」</b></i></font>
+        </div>
+
+        <nav id="links">
+        <a href="https://pin.it/2zK8FTbVS" target="_blank">pinterest</a> //
+        <a href="https://www.youtube.com/@n4ngda" target="_blank">youtube</a> //
+        <a href="https://instagram.com/n4ngda" target="_blank">instagram</a> //
+        <a href="https://open.spotify.com/user/31mukm76ymettqxaris6z2jgosbu" target="_blank">spotify</a> //
+        <a href="https://www.strava.com/athletes/179097665" target="_blank">strava</a>
+        </nav>
+
+  
+        <div class="audio-container">
+            <audio id="bg-audio" src=""></audio> 
+            <div class="audio-label" id="track-title">now playing: loading...</div>
+            <div class="audio-controls">
+                <span class="audio-btn" onclick="prevTrack()">[prev]</span>
+                <span class="audio-btn" id="play-btn" onclick="togglePlay()">[play]</span>
+                <span class="audio-btn" onclick="nextTrack()">[next]</span>
+                <span class="audio-btn" id="shuffle-btn" onclick="toggleShuffle()">[shuffle: off]</span>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+</body>
+</html>

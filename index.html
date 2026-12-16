@@ -35,8 +35,6 @@ body {
     object-fit: cover;
     z-index: -1;
 }
-
-/* keeps text readable over the bright background */
 #main {
     text-shadow: 0 0 4px #000000, 0 0 8px #000000;
 }
@@ -162,7 +160,6 @@ a:hover {
 }
 body { touch-action: none; user-select: none; }
 
-/* text sits in the corners so the web stays clear */
 #name, #timezone, #links, .audio-container { position: fixed; margin: 0; }
 #name { top: 20px; left: 24px; }
 #name font { font-size: 28px; }
@@ -181,7 +178,7 @@ body { touch-action: none; user-select: none; }
 <script>
 
 const playlist = [
-    { title: "malcolm todd - malcolm in the middle", src: "malcolmtinthemiddle.mp3" },
+    { title: "malcolm todd - malcolm in the middle", src: "malcolminthemiddle.mp3" },
 ];
 
 let currentIndex = 0;

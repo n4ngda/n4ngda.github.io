@@ -21,6 +21,9 @@ const SITE = {
     wallpaperFocus: "72% 50%",    // part kept in view on phones: left-right, top-bottom
     wallpaperAlt: "Plain dark green background",
 
+    photo: "garden.webp",         // the polaroid in the middle ("" to hide it)
+    caption: "the garden",
+
     ripples: false,               // true to turn them on; false to turn them off
 
     // To add a song: upload the file, copy a line, change the title and file name.
@@ -144,11 +147,13 @@ nav svg { width:19px; height:19px; fill:currentColor; }
 }
 /* short phones: tighter, so the words stay in the grass */
 @media (max-width:899px) and (max-height:700px) { main { padding-bottom:18px; } h1 { font-size:28px; } .now { font-size:14px; margin-top:0; } footer { gap:4px; margin-top:8px; } #title { font-size:13px; } }
-/* soft clock in the middle */
-.clock { position:fixed; left:0; right:0; top:42%; transform:translateY(-50%); text-align:center; pointer-events:none; }
-#time { font-size:clamp(76px,17vw,180px); line-height:1; letter-spacing:-.02em; color:rgba(238,238,238,.82); font-variant-numeric:tabular-nums; }
-#now { margin-top:12px; color:var(--soft); font-style:italic; }
-@media (max-height:560px) { .clock { top:30%; } #time { font-size:64px; } }
+/* polaroid in the middle */
+.polaroid { position:fixed; left:50%; top:42%; transform:translate(-50%,-50%) rotate(-2deg); padding:12px 12px 0; background:#e9e7e0; box-shadow:0 18px 40px rgba(0,0,0,.45); }
+.polaroid[hidden] { display:none; }
+.polaroid img { display:block; height:min(44vh,360px); aspect-ratio:4/5; object-fit:cover; }
+.polaroid figcaption { padding:10px 0 12px; text-align:center; font-style:italic; color:#3a3a36; }
+@media (max-width:899px) and (max-height:700px) { .polaroid { top:32%; padding:8px 8px 0; } .polaroid img { height:34vh; } .polaroid figcaption { padding:6px 0 8px; font-size:13px; } }
+@media (min-width:900px) and (max-height:560px) { .polaroid { top:38%; } .polaroid img { height:40vh; } }
 </style>
 </head>
 <body>
@@ -160,11 +165,13 @@ nav svg { width:19px; height:19px; fill:currentColor; }
     <div class="scene"><img id="bg" alt="A girl standing by a long fence on a flowering hill, under tall clouds and a crescent moon"></div>
     <div class="line"><i id="bar"></i></div>
 
+    <figure class="polaroid" id="polaroid"><img id="photo" alt=""><figcaption id="caption"></figcaption></figure>
+
     <div class="words">
         <h1 id="name"></h1>
         <p class="mark" id="mark"></p>
     </div>
-    <div class="clock"><p id="time"></p><p id="now"></p></div>
+    <p class="now" id="now"></p>
 
     <footer>
         <nav id="links" aria-label="Links"></nav>
@@ -186,6 +193,8 @@ nav svg { width:19px; height:19px; fill:currentColor; }
     $('name').textContent = SITE.name;
     $('mark').textContent = SITE.mark;
     $('bg').src = SITE.wallpaper;
+    if (SITE.photo) { $('photo').src = SITE.photo; $('photo').alt = SITE.caption; $('caption').textContent = SITE.caption; }
+    else $('polaroid').hidden = true;
     $('bg').alt = SITE.wallpaperAlt;
     document.documentElement.style.setProperty('--focus', SITE.wallpaperFocus);
     // icon shapes from Simple Icons; a link with no icon here shows its name instead
@@ -213,8 +222,7 @@ nav svg { width:19px; height:19px; fill:currentColor; }
             : h < 18 ? ['evening', 'evening']
             :          ['night', 'night'];
         document.documentElement.dataset.sky = sky;
-        $('time').textContent = clock.formatToParts(d).filter(p => p.type !== 'dayPeriod').map(p => p.value).join('').trim();
-        $('now').textContent = `${words} in ${SITE.location}`;
+        $('now').textContent = `It's ${clock.format(d).toLowerCase()} in ${SITE.location}, ${words} there.`;
     }
     tick();
     setInterval(tick, 10000);

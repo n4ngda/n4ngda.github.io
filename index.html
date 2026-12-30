@@ -310,7 +310,7 @@ nav svg { width:19px; height:19px; fill:currentColor; }
     const c = document.getElementById('lake'), x = c.getContext('2d');
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const back = document.createElement('canvas'), b = back.getContext('2d');
-    let W, H, horizon, reeds, flies, birds, glints, isles;
+    let stalks, W, H, horizon, reeds, flies, birds, glints, isles;
     const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(26122026);
     const px = (g, col, X, Y, w = 1, h = 1) => { g.fillStyle = col; g.fillRect(X | 0, Y | 0, w, h); };
 
@@ -320,24 +320,28 @@ nav svg { width:19px; height:19px; fill:currentColor; }
         H = c.height = back.height = Math.ceil(innerHeight / scale);
         horizon = Math.round(H * .56);
         // sky, moon glow and hills are painted once
-        const sky = ['#111a15','#15201a','#1a2720','#213026','#2a3a2c','#364732','#455538'];
+        const sky = ['#7f8a60','#889268','#919a70','#99a277','#a2aa7f','#abb288','#b4ba91'];
         sky.forEach((col, i) => px(b, col, 0, i * horizon / sky.length, W, Math.ceil(horizon / sky.length) + 1));
         for (let i = 1; i < sky.length; i++) for (let X = 0; X < W; X += 2) px(b, sky[i], X + i % 2, (i * horizon / sky.length | 0) - 1);
         const mx = W * .78, my = H * .17, r = Math.max(5, H * .035);
-        for (let Y = -r; Y <= r; Y++) { const w = Math.sqrt(r * r - Y * Y); px(b, '#c9cfae', mx - w, my + Y, Math.round(2 * w), 1); }
-        [['#2b3a2c', H * .13, .021, 1], ['#1f2d23', H * .085, .033, 4], ['#15211a', H * .045, .057, 2]].forEach(([col, tall, f, p]) => {
+        for (let Y = -r; Y <= r; Y++) { const w = Math.sqrt(r * r - Y * Y); px(b, '#c6caa2', mx - w, my + Y, Math.round(2 * w), 1); }
+        [['#929b74', H * .07, .014, 1], ['#7a8661', H * .035, .023, 4]].forEach(([col, tall, f, p]) => {
             for (let X = 0; X < W; X++) {
                 const h = tall * (.6 + .3 * Math.sin(X * f + p) + .1 * Math.sin(X * f * 3.7));
                 px(b, col, X, horizon - h, 1, Math.ceil(h));
             }
         });
-        const water = ['#34432f','#27372a','#1d2b22','#17231c','#111b16'];
+        const water = ['#6f7d59','#536745','#3b5236','#294029','#1a2d1e'];
         water.forEach((col, i) => px(b, col, 0, horizon + i * (H - horizon) / water.length, W, Math.ceil((H - horizon) / water.length) + 1));
-        isles = [[.14, .12, .09], [.86, .2, .12], [.66, .06, .05], [.3, .04, .035]].map(([X, Y, w]) => ({ x: X * W, y: horizon + Y * (H - horizon), w: Math.max(10, w * W) }));
-        glints = Array.from({ length: Math.round(W * .45) }, () => { const d = rnd(); return { x: rnd() * W, y: horizon + 2 + d * (H - horizon), len: 1 + rnd() * 3 + d * 6, p: rnd() * 7, s: .3 + rnd() }; });
-        reeds = Array.from({ length: Math.round(W * .9) }, () => { const X = rnd() * W, edge = Math.abs(X / W - .5) * 2; return { x: X, h: 3 + rnd() * H * (.025 + .09 * edge * edge), p: rnd() * 7, col: ['#2a3b25','#3b5030','#51663c','#6d8050'][rnd() * 4 | 0] }; });
-        flies = Array.from({ length: 22 }, () => ({ x: rnd() * W, y: H * (.45 + rnd() * .5), p: rnd() * 7, s: .4 + rnd() }));
-        birds = Array.from({ length: 6 }, (_, i) => ({ x: rnd() * W, y: H * (.08 + rnd() * .24), v: 3 + rnd() * 5, p: i * 1.7, big: rnd() > .5 }));
+        isles = [].map(([X, Y, w]) => ({ x: X * W, y: horizon + Y * (H - horizon), w: Math.max(10, w * W) }));
+        glints = Array.from({ length: Math.round(W * .2) }, () => { const d = rnd(); return { x: rnd() * W, y: horizon + 2 + d * (H - horizon), len: 1 + rnd() * 3 + d * 6, p: rnd() * 7, s: .3 + rnd() }; });
+        // a few bamboo stalks at each side: [distance from edge, thickness, colour]
+        const k = Math.min(1, W / 300);
+        stalks = [[.02,3,'#122819'],[.055,4,'#0f2215'],[.1,2,'#4f6a42'],[.14,1,'#7c8c5c']].flatMap(([d, w, col], i) =>
+            [0, 1].map(side => ({ x: (side ? 1 - d - .008 * i : d) * W, w: Math.max(1, Math.round(w * k)), col, p: i * 2 + side * 3, k })));
+        reeds = Array.from({ length: Math.round(W * .9) }, () => { const X = rnd() * W, edge = Math.abs(X / W - .5) * 2; return { x: X, h: 3 + rnd() * H * (.025 + .09 * edge * edge), p: rnd() * 7, col: ['#152a19','#22391f','#35502b','#536b3a'][rnd() * 4 | 0] }; });
+        flies = Array.from({ length: 8 }, () => ({ x: rnd() * W, y: H * (.45 + rnd() * .5), p: rnd() * 7, s: .4 + rnd() }));
+        birds = Array.from({ length: 4 }, (_, i) => ({ x: rnd() * W, y: H * (.08 + rnd() * .24), v: 3 + rnd() * 5, p: i * 1.7, big: rnd() > .5 }));
     }
 
     function draw(t) {
@@ -354,13 +358,24 @@ nav svg { width:19px; height:19px; fill:currentColor; }
         }
         for (const g of glints) {
             const a = Math.sin(t * g.s + g.p);
-            if (a > .2) px(x, a > .8 ? '#7f8d68' : '#46573c', g.x + Math.sin(t * .4 + g.p) * 4, g.y, Math.round(g.len * a));
+            if (a > .2) px(x, a > .8 ? '#a3ac80' : '#71845a', g.x + Math.sin(t * .4 + g.p) * 4, g.y, Math.round(g.len * a));
         }
         for (const b_ of birds) {
             const X = (b_.x + t * b_.v) % (W + 20) - 10, Y = b_.y + Math.sin(t * .7 + b_.p) * 3;
             const up = Math.sin(t * 6 + b_.p) > 0, n = b_.big ? 3 : 2;
             px(x, '#070b08', X, Y, 2, 1);
             for (let k = 1; k <= n; k++) { const dy = up ? -k + 1 : (k > 1 ? 1 : 0); px(x, '#070b08', X - k, Y + dy); px(x, '#070b08', X + 1 + k, Y + dy); }
+        }
+        for (const s_ of stalks) {
+            const sway = Y => Math.sin(t * .7 + s_.p) * 2.5 * (1 - Y / H) ** 2;
+            for (let Y = 0; Y < H; Y += 2) px(x, s_.col, s_.x + sway(Y), Y, s_.w, 2);
+            for (let Y = 4 + s_.p * 5, n = 0; Y < H * .7; Y += 17 + s_.p, n++) {
+                px(x, '#8a9868', s_.x + sway(Y), Y, s_.w, 1);
+                if (n % 2) continue;
+                const dir = n % 4 ? 1 : -1;
+                for (const slope of [.25, .7]) for (let j = 1; j < 11 * s_.k; j++)
+                    px(x, s_.col, s_.x + sway(Y) + dir * j, Y + j * slope + Math.sin(t * 1.2 + s_.p + Y) * j / 7, 2, j > 2 && j < 8 ? 2 : 1);
+            }
         }
         for (const r of reeds) {
             const bend = Math.sin(t * 1.4 + r.x * .07) * 1.6 + Math.sin(t * .9 + r.p) * .8;

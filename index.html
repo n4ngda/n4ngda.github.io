@@ -155,9 +155,10 @@ nav svg { width:19px; height:19px; fill:currentColor; }
 @media (max-width:899px) and (max-height:700px) { .polaroid { top:32%; padding:8px 8px 0; } .polaroid img { height:25vh; } .polaroid figcaption { padding:6px 0 8px; font-size:13px; } }
 @media (min-width:900px) and (max-height:560px) { .polaroid { top:38%; } .polaroid img { height:28vh; } }
 /* animated background */
-#lake { display:block; width:100%; height:100%; image-rendering:pixelated; }
+#lake { display:block; width:100%; height:100%; }
 .scene img[hidden] { display:none; }
-.scene::after { background:linear-gradient(rgba(var(--dark),0) 72%, rgba(var(--dark),.55)); }
+.scene::after { background:linear-gradient(rgba(var(--dark),0) 70%, rgba(var(--dark),.85)); }
+@media (orientation:portrait) { .scene::after { background:linear-gradient(rgba(var(--dark),0) 56%, rgb(var(--dark)) 70%, rgb(var(--dark))); } }
 </style>
 </head>
 <body>
@@ -305,142 +306,81 @@ nav svg { width:19px; height:19px; fill:currentColor; }
 })();
 </script>
 <script>
-// animated pixel lake: hills, floating islands, reeds, birds, fireflies
+// the animated painting: layers from scene-*.webp with water, leaves, boat, petals and birds moving
 (() => {
     const c = document.getElementById('lake'), x = c.getContext('2d');
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const back = document.createElement('canvas'), b = back.getContext('2d');
-    let layers, stalks, W, H, horizon, reeds, flies, birds, glints, isles;
-    const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(26122026);
-    const px = (g, col, X, Y, w = 1, h = 1) => { g.fillStyle = col; g.fillRect(X | 0, Y | 0, w, h); };
+    // position of each layer inside the 3840x2160 painting
+    const LAYERS = {"bg":[0,0,3840,2160],"boat":[3010,1406,391,360],"tree":[0,0,3024,2160],"leaves":[0,0,2929,2058],"front":[0,1791,1980,369]};
+    const img = {};
+    let s = 1, ox = 0, oy = 0, portrait = false, last = 0;
+    const rnd = (n => () => (n = (n * 16807) % 2147483647) / 2147483647)(311226);
+    const glints = Array.from({ length: 150 }, (_, i) => {
+        const k = rnd(), path = i < 80; // the first ones sit in the patch of light on the water
+        return { x: path ? 2760 + (rnd() - .5) * (160 + k * 800) : rnd() * 3840, y: 1345 + k * (path ? 640 : 790), w: 24 + rnd() * 50 + k * 60, h: 3 + k * 5, p: rnd() * 7, v: .5 + rnd(), path };
+    });
+    const petals = Array.from({ length: 70 }, () => ({ x: rnd() * 2900, y: rnd() * 2160, r: 7 + rnd() * 9, p: rnd() * 7, v: 45 + rnd() * 70 }));
 
-    function setup() {
-        const scale = Math.max(3, Math.round(innerWidth / 380));
-        W = c.width = back.width = Math.ceil(innerWidth / scale);
-        H = c.height = back.height = Math.ceil(innerHeight / scale);
-        horizon = Math.round(H * .56);
-        // sky, moon glow and hills are painted once
-        const sky = ['#273126','#2b362a','#2f3b2e','#334032','#374536','#3c4a3a','#414f3f'];
-        sky.forEach((col, i) => px(b, col, 0, i * horizon / sky.length, W, Math.ceil(horizon / sky.length) + 1));
-        for (let i = 1; i < sky.length; i++) for (let X = 0; X < W; X += 2) px(b, sky[i], X + i % 2, (i * horizon / sky.length | 0) - 1);
-        const mx = W * .72, my = H * .17, r = Math.max(5, H * .035);
-        for (let Y = -r; Y <= r; Y++) { const w = Math.sqrt(r * r - Y * Y); px(b, '#8b9a80', mx - w, my + Y, Math.round(2 * w), 1); }
-        [['#35422f', H * .07, .014, 1], ['#2c3829', H * .035, .023, 4]].forEach(([col, tall, f, p]) => {
-            for (let X = 0; X < W; X++) {
-                const h = tall * (.6 + .3 * Math.sin(X * f + p) + .1 * Math.sin(X * f * 3.7));
-                px(b, col, X, horizon - h, 1, Math.ceil(h));
-            }
-        });
-        const water = ['#323e30','#2d382b','#273126','#212a20','#1b231b'];
-        water.forEach((col, i) => px(b, col, 0, horizon + i * (H - horizon) / water.length, W, Math.ceil((H - horizon) / water.length) + 1));
-        isles = [].map(([X, Y, w]) => ({ x: X * W, y: horizon + Y * (H - horizon), w: Math.max(10, w * W) }));
-        glints = Array.from({ length: Math.round(W * .2) }, () => { const d = rnd(); return { x: rnd() * W, y: horizon + 2 + d * (H - horizon), len: 1 + rnd() * 3 + d * 6, p: rnd() * 7, s: .3 + rnd() }; });
-        // a few bamboo stalks at each side: [distance from edge, thickness, colour]
-        const k = Math.max(.75, Math.min(1, W / 300)), narrow = W < 200;
-        stalks = [[.008,2,'#1a2318'],[.03,3,'#131a12'],[.06,4,'#10160f'],[.085,2,'#222d1f'],[.11,3,'#46553f'],[.14,2,'#55664c'],[.17,1,'#64745a'],[.2,1,'#4c5c44']].filter((_, i) => !narrow || [1,2,4,5].includes(i)).flatMap(([d, w, col], i) =>
-            [1].map(side => ({ x: (side ? 1 - d - .003 * i : d) * W, w: Math.max(1, Math.round(w * k)), col, p: i * 2 + side * 3, k })));
-
-        // a big old tree leaning in from the left, painted once into layers
-        layers = [0, 1, 2].map(() => Object.assign(document.createElement('canvas'), { width: W, height: H }));
-        const [wood, deep, lit] = layers.map(l => l.getContext('2d'));
-        const u = Math.min(H / 213, W / 210) * (W < 200 ? .9 : 1.2);
-        const disc = (g, col, X, Y, r) => { for (let d = -r; d <= r; d++) { const w = Math.sqrt(r * r - d * d); px(g, col, X - w, Y + d, Math.round(2 * w) + 1); } };
-        const limb = (p0, p1, p2, r0, r1) => {
-            const n = Math.ceil(Math.hypot(p2[0] - p0[0], p2[1] - p0[1]) * 1.5);
-            for (let i = 0; i <= n; i++) {
-                const t = i / n, at = k => (1 - t) ** 2 * p0[k] + 2 * (1 - t) * t * p1[k] + t * t * p2[k];
-                const r = r0 + (r1 - r0) * t;
-                disc(wood, '#10160f', at(0), at(1), r);
-                if (i % 3 === 0 && r > 2) px(wood, '#202a1f', at(0) + rnd() * r - r * .2, at(1) + rnd() * r - r / 2, 1, 2 + rnd() * 4);
-            }
-        };
-        const P = (x_, y_) => [x_ * W, y_ * H];
-        limb(P(.05, 1.05), P(.16, .72), P(.12, .42), 19 * u, 12 * u);
-        limb(P(.12, .42), P(.09, .2), P(.04, -.02), 12 * u, 6 * u);
-        limb(P(.12, .46), P(.26, .18), P(.56, .12), 10 * u, 1);
-        limb(P(.12, .4), P(.2, .14), P(.32, -.03), 7 * u, 2 * u);
-        limb(P(.13, .57), P(.28, .42), P(.45, .43), 6 * u, 1);
-        limb(P(.11, .33), P(.04, .26), P(-.02, .25), 5 * u, 2 * u);
-        limb(P(.25, .25), P(.3, .06), P(.45, -.02), 4 * u, 1);
-        limb(P(.35, .17), P(.47, .22), P(.52, .33), 3 * u, 1);
-        limb(P(.43, .13), P(.52, .03), P(.62, .03), 2 * u, 1);
-        limb(P(.26, .46), P(.33, .53), P(.34, .62), 3 * u, 1);
-        limb(P(.3, .42), P(.34, .34), P(.4, .3), 2 * u, 1);
-        limb(P(.19, .29), P(.25, .33), P(.27, .39), 2 * u, 1);
-        limb(P(.14, .7), P(.21, .62), P(.24, .63), 3 * u, 1);
-        const leaves = (cx, cy, rx, ry) => {
-            const n = Math.round(rx * ry * u * u / 5);
-            for (let i = 0; i < n; i++) {
-                const a = rnd() * 7, d = Math.sqrt(rnd());
-                const X = cx * W + Math.cos(a) * d * rx * u, Y = cy * H + Math.sin(a) * d * ry * u;
-                const top = Math.sin(a) * d < -.25 && rnd() < .7;
-                disc(top ? lit : deep, top ? (rnd() < .3 ? '#7c8c6c' : '#55664c') : (rnd() < .5 ? '#151d14' : '#222d1f'), X, Y, 1 + rnd() * (top ? 1.3 : 2.4));
-            }
-        };
-        [[0, .02, 66, 38], [.11, .07, 52, 30], [.22, .02, 46, 24], [.34, .03, 36, 20], [.45, 0, 30, 15],
-         [.02, .2, 40, 30], [.56, .13, 30, 15], [.62, .04, 24, 12], [.45, .17, 24, 12], [.52, .34, 20, 13],
-         [.45, .44, 26, 13], [.34, .62, 18, 12], [.4, .3, 18, 10], [.27, .39, 18, 11], [.17, .25, 34, 20],
-         [0, .42, 26, 24], [.24, .63, 15, 9], [.3, .14, 30, 16]].forEach(c_ => leaves(...c_));
-        reeds = Array.from({ length: Math.round(W * .9) }, () => { const X = rnd() * W, edge = Math.abs(X / W - .5) * 2; return { x: X, h: 3 + rnd() * H * (.025 + .09 * edge * edge), p: rnd() * 7, col: ['#121811','#182017','#202a1f','#3a4734'][rnd() * 4 | 0] }; });
-        flies = Array.from({ length: 8 }, () => ({ x: rnd() * W, y: H * (.45 + rnd() * .5), p: rnd() * 7, s: .4 + rnd() }));
-        birds = Array.from({ length: 4 }, (_, i) => ({ x: rnd() * W, y: H * (.08 + rnd() * .24), v: 3 + rnd() * 5, p: i * 1.7, big: rnd() > .5 }));
+    function put(name, dx = 0, dy = 0) {
+        const [X, Y, w, h] = LAYERS[name], i = img[name];
+        if (i && i.complete && i.naturalWidth) x.drawImage(i, X + dx, Y + dy, w, h);
     }
-
     function draw(t) {
-        x.drawImage(back, 0, 0);
-        // floating islands: flat rings of grass that bob a little
-        for (const i of isles) {
-            const y = i.y + Math.round(Math.sin(t * .6 + i.x) * .6), h = Math.max(2, i.w * .11);
-            for (let Y = -h; Y <= h; Y++) {
-                const w = i.w / 2 * Math.sqrt(1 - (Y / h) ** 2);
-                px(x, Y < 0 ? '#3d5130' : '#22311f', i.x - w, y + Y, Math.round(2 * w));
+        x.setTransform(1, 0, 0, 1, 0, 0);
+        x.fillStyle = '#1b231b'; x.fillRect(0, 0, c.width, c.height);
+        x.setTransform(s, 0, 0, s, ox, oy);
+        put('bg');
+        const bg = img.bg;
+        if (bg && bg.complete && bg.naturalWidth) { // the lake ripples: thin slices slide side to side
+            const q = bg.naturalWidth / 3840;
+            for (let y = 1340; y < 2160; y += 10) {
+                const k = (y - 1340) / 820, dx = Math.sin(t * 1.3 + y * .045) * (2 + k * 9);
+                x.drawImage(bg, 0, y * q, 3840 * q, 10 * q, dx, y, 3840, 10);
             }
-            px(x, '#1d2b22', i.x - i.w * .2, y - h * .3, Math.round(i.w * .4), Math.max(1, h * .6 | 0));
-            px(x, '#0f1813', i.x - i.w * .4, y + h + 1, Math.round(i.w * .8));
         }
         for (const g of glints) {
-            const a = Math.sin(t * g.s + g.p);
-            if (a > .2) px(x, a > .8 ? '#66755d' : '#475443', g.x + Math.sin(t * .4 + g.p) * 4, g.y, Math.round(g.len * a));
+            const a = Math.sin(t * g.v * 1.6 + g.p);
+            if (a <= 0) continue;
+            x.globalAlpha = a * (g.path ? .85 : .4);
+            x.fillStyle = g.path ? '#d3d8c4' : '#9aa292';
+            const X = g.x + Math.sin(t * .5 + g.p) * 16, w = g.w * a;
+            x.beginPath(); x.moveTo(X - w, g.y); x.lineTo(X, g.y - g.h); x.lineTo(X + w, g.y); x.lineTo(X, g.y + g.h); x.fill();
         }
-        for (const b_ of birds) {
-            const X = (b_.x + t * b_.v) % (W + 20) - 10, Y = b_.y + Math.sin(t * .7 + b_.p) * 3;
-            const up = Math.sin(t * 6 + b_.p) > 0, n = b_.big ? 3 : 2;
-            px(x, '#10160f', X, Y, 2, 1);
-            for (let k = 1; k <= n; k++) { const dy = up ? -k + 1 : (k > 1 ? 1 : 0); px(x, '#10160f', X - k, Y + dy); px(x, '#10160f', X + 1 + k, Y + dy); }
+        x.globalAlpha = 1;
+        put('boat', Math.sin(t * .23) * 40, Math.sin(t * 1.1) * 5);
+        put('tree');
+        put('leaves', Math.sin(t * .8) * 8 + Math.sin(t * 1.9) * 2, Math.sin(t * 1.1 + 1) * 4);
+        put('front');
+        for (const p of petals) {
+            const y = (p.y + t * p.v) % 2200 - 20, X = p.x + t * 18 % 600 + Math.sin(t * .9 + p.p) * 50;
+            x.fillStyle = '#b7bdab';
+            x.beginPath(); x.ellipse(X, y, p.r, p.r * (.25 + .35 * Math.abs(Math.sin(t * 2 + p.p))), p.p + t, 0, 7); x.fill();
         }
-        layers.forEach((l, i) => x.drawImage(l, i ? Math.round(Math.sin(t * .8 + i * 2) * i * .7) : 0, 0));
-        for (let i = 0; i < 9; i++) { // a few leaves drifting down
-            const fall = (t * (.035 + i % 3 * .012) + i * .137) % 1;
-            px(x, '#7c8c6c', W * (.06 + i * .047) + Math.sin(t * 1.3 + i) * 5 + fall * W * .08, H * (.15 + fall * .75), 2, 1);
-        }
-        for (const s_ of stalks) {
-            const sway = Y => Math.sin(t * .7 + s_.p) * 2.5 * (1 - Y / H) ** 2;
-            for (let Y = 0; Y < H; Y += 2) px(x, s_.col, s_.x + sway(Y), Y, s_.w, 2);
-            for (let Y = 4 + s_.p * 5, n = 0; Y < H * .7; Y += 17 + s_.p, n++) {
-                px(x, '#6f8064', s_.x + sway(Y), Y, s_.w, 1);
-                if (n % 2) continue;
-                const dir = n % 4 ? 1 : -1;
-                for (const slope of [.25, .7]) for (let j = 1; j < 11 * s_.k; j++)
-                    px(x, s_.col, s_.x + sway(Y) + dir * j, Y + j * slope + Math.sin(t * 1.2 + s_.p + Y) * j / 7, 2, j > 2 && j < 8 ? 2 : 1);
-            }
-        }
-        for (const r of reeds) {
-            const bend = Math.sin(t * 1.4 + r.x * .07) * 1.6 + Math.sin(t * .9 + r.p) * .8;
-            for (let k = 0; k < r.h; k++) px(x, r.col, r.x + bend * (k / r.h) ** 2, H - k);
-        }
-        for (const f of flies) {
-            if (Math.sin(t * f.s * 1.3 + f.p) < .1) continue;
-            px(x, '#c3cfa9', f.x + Math.sin(t * .3 * f.s + f.p) * 9, f.y + Math.cos(t * .5 * f.s + f.p) * 5);
-        }
+        x.strokeStyle = '#222822'; x.lineWidth = 8; x.lineJoin = 'round';
+        [[0, 520, 44, 0], [170, 450, 30, 2], [-110, 620, 24, 4]].forEach(([d, y, w, p]) => {
+            const X = (1200 + d + t * 55) % 4400 - 200, Y = y + Math.sin(t * .6 + p) * 22, f = Math.sin(t * 5 + p) * w * .45;
+            x.beginPath(); x.moveTo(X - w, Y - f); x.quadraticCurveTo(X - w * .45, Y - w * .5, X, Y); x.quadraticCurveTo(X + w * .45, Y - w * .5, X + w, Y - f); x.stroke();
+        });
     }
-
-    let last = 0, lw = 0;
+    function resize() {
+        const d = Math.min(devicePixelRatio || 1, 2, 2560 / innerWidth);
+        c.width = Math.round(innerWidth * d); c.height = Math.round(innerHeight * d);
+        portrait = c.width < c.height;
+        // tall screens: keep the girl and tree above the text; wide screens: fill and anchor the bottom
+        s = portrait ? c.height * .69 / 2160 : Math.max(c.width / 3840, c.height / 2160);
+        const focus = portrait ? 1180 : 1920;
+        ox = Math.min(0, Math.max(c.width - 3840 * s, c.width / 2 - focus * s));
+        oy = portrait ? 0 : c.height - 2160 * s;
+        draw(last / 1000);
+    }
+    for (const name in LAYERS) {
+        img[name] = new Image();
+        img[name].onload = () => draw(last / 1000);
+        img[name].src = `scene-${name}.webp`;
+    }
     function loop(ms) {
-        if (ms - last > 80) { last = ms; draw(ms / 1000); }
+        if (ms - last > 45) { last = ms; draw(ms / 1000); }
         requestAnimationFrame(loop);
-    }
-    function resize() { // ignore the small height changes from a phone's address bar
-        if (innerWidth !== lw || Math.abs(innerHeight / Math.max(3, Math.round(innerWidth / 380)) - H) > 30) { lw = innerWidth; setup(); draw(last / 1000); }
     }
     addEventListener('resize', resize);
     resize();

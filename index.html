@@ -343,7 +343,7 @@ nav svg { width:19px; height:19px; fill:currentColor; }
         // a big old tree leaning in from the left, painted once into layers
         layers = [0, 1, 2].map(() => Object.assign(document.createElement('canvas'), { width: W, height: H }));
         const [wood, deep, lit] = layers.map(l => l.getContext('2d'));
-        const u = Math.min(H / 213, W / 210);
+        const u = Math.min(H / 213, W / 210) * (W < 200 ? .9 : 1.2);
         const disc = (g, col, X, Y, r) => { for (let d = -r; d <= r; d++) { const w = Math.sqrt(r * r - d * d); px(g, col, X - w, Y + d, Math.round(2 * w) + 1); } };
         const limb = (p0, p1, p2, r0, r1) => {
             const n = Math.ceil(Math.hypot(p2[0] - p0[0], p2[1] - p0[1]) * 1.5);
@@ -355,12 +355,19 @@ nav svg { width:19px; height:19px; fill:currentColor; }
             }
         };
         const P = (x_, y_) => [x_ * W, y_ * H];
-        limb(P(.04, 1.05), P(.13, .7), P(.09, .42), 13 * u, 8 * u);
-        limb(P(.09, .42), P(.06, .22), P(.02, .02), 8 * u, 4 * u);
-        limb(P(.09, .45), P(.2, .2), P(.44, .14), 7 * u, 1);
-        limb(P(.2, .24), P(.24, .08), P(.34, -.02), 3 * u, 1);
-        limb(P(.1, .58), P(.2, .46), P(.3, .45), 4 * u, 1);
-        limb(P(.3, .19), P(.38, .24), P(.42, .33), 2 * u, 1);
+        limb(P(.05, 1.05), P(.16, .72), P(.12, .42), 19 * u, 12 * u);
+        limb(P(.12, .42), P(.09, .2), P(.04, -.02), 12 * u, 6 * u);
+        limb(P(.12, .46), P(.26, .18), P(.56, .12), 10 * u, 1);
+        limb(P(.12, .4), P(.2, .14), P(.32, -.03), 7 * u, 2 * u);
+        limb(P(.13, .57), P(.28, .42), P(.45, .43), 6 * u, 1);
+        limb(P(.11, .33), P(.04, .26), P(-.02, .25), 5 * u, 2 * u);
+        limb(P(.25, .25), P(.3, .06), P(.45, -.02), 4 * u, 1);
+        limb(P(.35, .17), P(.47, .22), P(.52, .33), 3 * u, 1);
+        limb(P(.43, .13), P(.52, .03), P(.62, .03), 2 * u, 1);
+        limb(P(.26, .46), P(.33, .53), P(.34, .62), 3 * u, 1);
+        limb(P(.3, .42), P(.34, .34), P(.4, .3), 2 * u, 1);
+        limb(P(.19, .29), P(.25, .33), P(.27, .39), 2 * u, 1);
+        limb(P(.14, .7), P(.21, .62), P(.24, .63), 3 * u, 1);
         const leaves = (cx, cy, rx, ry) => {
             const n = Math.round(rx * ry * u * u / 5);
             for (let i = 0; i < n; i++) {
@@ -370,8 +377,10 @@ nav svg { width:19px; height:19px; fill:currentColor; }
                 disc(top ? lit : deep, top ? (rnd() < .3 ? '#7c8c6c' : '#55664c') : (rnd() < .5 ? '#151d14' : '#222d1f'), X, Y, 1 + rnd() * (top ? 1.3 : 2.4));
             }
         };
-        [[0, .02, 60, 34], [.1, .08, 46, 26], [.2, .02, 40, 20], [.31, .03, 30, 16], [.02, .2, 34, 26],
-         [.43, .14, 26, 13], [.34, .17, 20, 10], [.42, .34, 17, 11], [.3, .45, 24, 12], [.15, .27, 28, 16], [0, .42, 22, 20]].forEach(c_ => leaves(...c_));
+        [[0, .02, 66, 38], [.11, .07, 52, 30], [.22, .02, 46, 24], [.34, .03, 36, 20], [.45, 0, 30, 15],
+         [.02, .2, 40, 30], [.56, .13, 30, 15], [.62, .04, 24, 12], [.45, .17, 24, 12], [.52, .34, 20, 13],
+         [.45, .44, 26, 13], [.34, .62, 18, 12], [.4, .3, 18, 10], [.27, .39, 18, 11], [.17, .25, 34, 20],
+         [0, .42, 26, 24], [.24, .63, 15, 9], [.3, .14, 30, 16]].forEach(c_ => leaves(...c_));
         reeds = Array.from({ length: Math.round(W * .9) }, () => { const X = rnd() * W, edge = Math.abs(X / W - .5) * 2; return { x: X, h: 3 + rnd() * H * (.025 + .09 * edge * edge), p: rnd() * 7, col: ['#121811','#182017','#202a1f','#3a4734'][rnd() * 4 | 0] }; });
         flies = Array.from({ length: 8 }, () => ({ x: rnd() * W, y: H * (.45 + rnd() * .5), p: rnd() * 7, s: .4 + rnd() }));
         birds = Array.from({ length: 4 }, (_, i) => ({ x: rnd() * W, y: H * (.08 + rnd() * .24), v: 3 + rnd() * 5, p: i * 1.7, big: rnd() > .5 }));

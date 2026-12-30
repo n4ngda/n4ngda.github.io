@@ -17,11 +17,11 @@ const SITE = {
     location: "Imphal",
     timezone: "Asia/Kolkata",
 
-    wallpaper: "Botanic.jpg",      // change the file name to change the picture
+    wallpaper: "Botanic.jpg",  // not shown: the animated lake is the background
     wallpaperFocus: "72% 50%",    // part kept in view on phones: left-right, top-bottom
     wallpaperAlt: "Plain dark green background",
 
-    photo: "polaroid.webp",         // the polaroid in the middle ("" to hide it)
+    photo: "",         // the polaroid in the middle ("" to hide it)
     caption: "26-12-26",
 
     ripples: false,               // true to turn them on; false to turn them off
@@ -154,6 +154,10 @@ nav svg { width:19px; height:19px; fill:currentColor; }
 .polaroid figcaption { padding:6px 0 8px; font-size:13px; text-align:center; font-style:italic; color:#3a3a36; }
 @media (max-width:899px) and (max-height:700px) { .polaroid { top:32%; padding:8px 8px 0; } .polaroid img { height:25vh; } .polaroid figcaption { padding:6px 0 8px; font-size:13px; } }
 @media (min-width:900px) and (max-height:560px) { .polaroid { top:38%; } .polaroid img { height:28vh; } }
+/* animated background */
+#lake { display:block; width:100%; height:100%; image-rendering:pixelated; }
+.scene img[hidden] { display:none; }
+.scene::after { background:linear-gradient(rgba(var(--dark),0) 72%, rgba(var(--dark),.55)); }
 </style>
 </head>
 <body>
@@ -162,7 +166,7 @@ nav svg { width:19px; height:19px; fill:currentColor; }
 <button type="button" id="gate" autofocus><strong id="gate-name"></strong><span>click to enter</span></button>
 
 <main inert>
-    <div class="scene"><img id="bg" alt="A girl standing by a long fence on a flowering hill, under tall clouds and a crescent moon"></div>
+    <div class="scene"><canvas id="lake" aria-hidden="true"></canvas><img id="bg" hidden alt="A girl standing by a long fence on a flowering hill, under tall clouds and a crescent moon"></div>
     <div class="line"><i id="bar"></i></div>
 
     <figure class="polaroid" id="polaroid"><img id="photo" alt=""><figcaption id="caption"></figcaption></figure>
@@ -298,6 +302,87 @@ nav svg { width:19px; height:19px; fill:currentColor; }
     addEventListener('pointermove', e => { if (e.timeStamp - last > 70) { last = e.timeStamp; poke(e.clientX, e.clientY, 150); } });
     size();
     requestAnimationFrame(draw);
+})();
+</script>
+<script>
+// animated pixel lake: hills, floating islands, reeds, birds, fireflies
+(() => {
+    const c = document.getElementById('lake'), x = c.getContext('2d');
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const back = document.createElement('canvas'), b = back.getContext('2d');
+    let W, H, horizon, reeds, flies, birds, glints, isles;
+    const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(26122026);
+    const px = (g, col, X, Y, w = 1, h = 1) => { g.fillStyle = col; g.fillRect(X | 0, Y | 0, w, h); };
+
+    function setup() {
+        const scale = Math.max(3, Math.round(innerWidth / 380));
+        W = c.width = back.width = Math.ceil(innerWidth / scale);
+        H = c.height = back.height = Math.ceil(innerHeight / scale);
+        horizon = Math.round(H * .56);
+        // sky, moon glow and hills are painted once
+        const sky = ['#111a15','#15201a','#1a2720','#213026','#2a3a2c','#364732','#455538'];
+        sky.forEach((col, i) => px(b, col, 0, i * horizon / sky.length, W, Math.ceil(horizon / sky.length) + 1));
+        for (let i = 1; i < sky.length; i++) for (let X = 0; X < W; X += 2) px(b, sky[i], X + i % 2, (i * horizon / sky.length | 0) - 1);
+        const mx = W * .78, my = H * .17, r = Math.max(5, H * .035);
+        for (let Y = -r; Y <= r; Y++) { const w = Math.sqrt(r * r - Y * Y); px(b, '#c9cfae', mx - w, my + Y, Math.round(2 * w), 1); }
+        [['#2b3a2c', H * .13, .021, 1], ['#1f2d23', H * .085, .033, 4], ['#15211a', H * .045, .057, 2]].forEach(([col, tall, f, p]) => {
+            for (let X = 0; X < W; X++) {
+                const h = tall * (.6 + .3 * Math.sin(X * f + p) + .1 * Math.sin(X * f * 3.7));
+                px(b, col, X, horizon - h, 1, Math.ceil(h));
+            }
+        });
+        const water = ['#34432f','#27372a','#1d2b22','#17231c','#111b16'];
+        water.forEach((col, i) => px(b, col, 0, horizon + i * (H - horizon) / water.length, W, Math.ceil((H - horizon) / water.length) + 1));
+        isles = [[.14, .12, .09], [.86, .2, .12], [.66, .06, .05], [.3, .04, .035]].map(([X, Y, w]) => ({ x: X * W, y: horizon + Y * (H - horizon), w: Math.max(10, w * W) }));
+        glints = Array.from({ length: Math.round(W * .45) }, () => { const d = rnd(); return { x: rnd() * W, y: horizon + 2 + d * (H - horizon), len: 1 + rnd() * 3 + d * 6, p: rnd() * 7, s: .3 + rnd() }; });
+        reeds = Array.from({ length: Math.round(W * .9) }, () => { const X = rnd() * W, edge = Math.abs(X / W - .5) * 2; return { x: X, h: 3 + rnd() * H * (.025 + .09 * edge * edge), p: rnd() * 7, col: ['#2a3b25','#3b5030','#51663c','#6d8050'][rnd() * 4 | 0] }; });
+        flies = Array.from({ length: 22 }, () => ({ x: rnd() * W, y: H * (.45 + rnd() * .5), p: rnd() * 7, s: .4 + rnd() }));
+        birds = Array.from({ length: 6 }, (_, i) => ({ x: rnd() * W, y: H * (.08 + rnd() * .24), v: 3 + rnd() * 5, p: i * 1.7, big: rnd() > .5 }));
+    }
+
+    function draw(t) {
+        x.drawImage(back, 0, 0);
+        // floating islands: flat rings of grass that bob a little
+        for (const i of isles) {
+            const y = i.y + Math.round(Math.sin(t * .6 + i.x) * .6), h = Math.max(2, i.w * .11);
+            for (let Y = -h; Y <= h; Y++) {
+                const w = i.w / 2 * Math.sqrt(1 - (Y / h) ** 2);
+                px(x, Y < 0 ? '#3d5130' : '#22311f', i.x - w, y + Y, Math.round(2 * w));
+            }
+            px(x, '#1d2b22', i.x - i.w * .2, y - h * .3, Math.round(i.w * .4), Math.max(1, h * .6 | 0));
+            px(x, '#0f1813', i.x - i.w * .4, y + h + 1, Math.round(i.w * .8));
+        }
+        for (const g of glints) {
+            const a = Math.sin(t * g.s + g.p);
+            if (a > .2) px(x, a > .8 ? '#7f8d68' : '#46573c', g.x + Math.sin(t * .4 + g.p) * 4, g.y, Math.round(g.len * a));
+        }
+        for (const b_ of birds) {
+            const X = (b_.x + t * b_.v) % (W + 20) - 10, Y = b_.y + Math.sin(t * .7 + b_.p) * 3;
+            const up = Math.sin(t * 6 + b_.p) > 0, n = b_.big ? 3 : 2;
+            px(x, '#070b08', X, Y, 2, 1);
+            for (let k = 1; k <= n; k++) { const dy = up ? -k + 1 : (k > 1 ? 1 : 0); px(x, '#070b08', X - k, Y + dy); px(x, '#070b08', X + 1 + k, Y + dy); }
+        }
+        for (const r of reeds) {
+            const bend = Math.sin(t * 1.4 + r.x * .07) * 1.6 + Math.sin(t * .9 + r.p) * .8;
+            for (let k = 0; k < r.h; k++) px(x, r.col, r.x + bend * (k / r.h) ** 2, H - k);
+        }
+        for (const f of flies) {
+            if (Math.sin(t * f.s * 1.3 + f.p) < .1) continue;
+            px(x, '#d9dc9a', f.x + Math.sin(t * .3 * f.s + f.p) * 9, f.y + Math.cos(t * .5 * f.s + f.p) * 5);
+        }
+    }
+
+    let last = 0, lw = 0;
+    function loop(ms) {
+        if (ms - last > 80) { last = ms; draw(ms / 1000); }
+        requestAnimationFrame(loop);
+    }
+    function resize() { // ignore the small height changes from a phone's address bar
+        if (innerWidth !== lw || Math.abs(innerHeight / Math.max(3, Math.round(innerWidth / 380)) - H) > 30) { lw = innerWidth; setup(); draw(last / 1000); }
+    }
+    addEventListener('resize', resize);
+    resize();
+    if (!still) requestAnimationFrame(loop);
 })();
 </script>
 </body>

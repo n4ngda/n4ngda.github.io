@@ -306,80 +306,125 @@ nav svg { width:19px; height:19px; fill:currentColor; }
 })();
 </script>
 <script>
-// the animated painting: layers from scene-*.webp with water, leaves, boat, petals and birds moving
+// the animated room: forest, swaying leaves, wooden frame with a rippling table, and a cat at play
 (() => {
     const c = document.getElementById('lake'), x = c.getContext('2d');
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // position of each layer inside the 3840x2160 painting
-    const LAYERS = {"bg":[0,0,3840,2160],"boat":[3010,1406,391,360],"tree":[0,0,3024,2160],"leaves":[0,0,2929,2058],"front":[0,1791,1980,369]};
     const img = {};
-    let s = 1, ox = 0, oy = 0, portrait = false, last = 0;
-    const rnd = (n => () => (n = (n * 16807) % 2147483647) / 2147483647)(311226);
-    const glints = Array.from({ length: 150 }, (_, i) => {
-        const k = rnd(), path = i < 80; // the first ones sit in the patch of light on the water
-        return { x: path ? 2760 + (rnd() - .5) * (160 + k * 800) : rnd() * 3840, y: 1345 + k * (path ? 640 : 790), w: 24 + rnd() * 50 + k * 60, h: 3 + k * 5, p: rnd() * 7, v: .5 + rnd(), path };
-    });
-    const petals = Array.from({ length: 70 }, () => ({ x: rnd() * 2900, y: rnd() * 2160, r: 7 + rnd() * 9, p: rnd() * 7, v: 45 + rnd() * 70 }));
+    let s = 1, ox = 0, oy = 0, last = 0;
+    const rnd = (n => () => (n = (n * 16807) % 2147483647) / 2147483647)(311231);
+    const falling = Array.from({ length: 34 }, () => ({ x: rnd() * 2600, y: rnd() * 1500, r: 12 + rnd() * 12, p: rnd() * 7, v: 28 + rnd() * 44 }));
+    const motes = Array.from({ length: 40 }, () => ({ x: 100 + rnd() * 2500, y: 200 + rnd() * 1300, p: rnd() * 7, v: .2 + rnd() * .4 }));
+    const ready = n => img[n] && img[n].complete && img[n].naturalWidth;
+    const layer = (n, dx = 0, dy = 0) => { if (ready(n)) x.drawImage(img[n], dx, dy, 3840, 2160); };
 
-    function put(name, dx = 0, dy = 0) {
-        const [X, Y, w, h] = LAYERS[name], i = img[name];
-        if (i && i.complete && i.naturalWidth) x.drawImage(i, X + dx, Y + dy, w, h);
+    function maple(X, Y, r, spin, flat, colour) {
+        x.save(); x.translate(X, Y); x.scale(1, flat); x.rotate(spin);
+        x.fillStyle = colour; x.beginPath();
+        for (let i = 0; i < 14; i++) {
+            const a = i / 14 * Math.PI * 2, k = i % 2 ? r * .36 : r;
+            x[i ? 'lineTo' : 'moveTo'](Math.cos(a) * k, Math.sin(a) * k);
+        }
+        x.fill(); x.restore();
     }
+
+    // the cat: the same outline drawn twice, once shifted and pale for the light on its back
+    const P = (a, b) => [2480 + a * 1.12, 1960 + b * 1.12];
+    function blob(pts) { // smooth closed curve through the points
+        const q = pts.map(p => P(...p)), n = q.length;
+        x.beginPath(); x.moveTo(...q[0]);
+        for (let i = 0; i < n; i++) {
+            const [a, b, c_, d] = [-1, 0, 1, 2].map(j => q[(i + j + n) % n]);
+            x.bezierCurveTo(b[0] + (c_[0] - a[0]) / 6, b[1] + (c_[1] - a[1]) / 6, c_[0] - (d[0] - b[0]) / 6, c_[1] - (d[1] - b[1]) / 6, c_[0], c_[1]);
+        }
+        x.fill();
+    }
+    function tube(a, b, c_, r0, r1) {
+        for (let i = 0; i <= 60; i++) {
+            const t = i / 60, at = k => (1 - t) ** 2 * a[k] + 2 * (1 - t) * t * b[k] + t * t * c_[k];
+            x.beginPath(); x.arc(...P(at(0), at(1)), (r0 + (r1 - r0) * t) * 1.12, 0, 7); x.fill();
+        }
+    }
+    function catShape(t) {
+        const swish = Math.sin(t * 1.7), swat = Math.pow(Math.max(0, Math.sin(t * 2.4)), 2) * (Math.sin(t * .5) > -.3 ? 1 : 0);
+        const mid = [262 + swish * 14, -150], end = [178 + swish * 60, -288 + Math.abs(swish) * 18];
+        tube([70, -45], [300, 10], mid, 34, 24);
+        tube(mid, [230 + swish * 40, -262], end, 24, 17);
+        blob([[132, -60], [128, -160], [70, -238], [2, -300], [-52, -352], [-112, -330], [-134, -252], [-112, -160], [-82, -70], [-30, -18], [70, 0]]);
+        blob([[-6, -150], [66, -192], [138, -136], [150, -60], [104, -6], [20, 0], [-24, -62]]);
+        blob([[-66, -22], [10, -30], [34, -8], [4, 4], [-62, 4], [-84, -8]]);
+        tube([-76, -210], [-92, -110], [-106, -14], 32, 22);
+        blob([[-134, -22], [-102, -36], [-78, -14], [-92, 2], [-130, 2]]);
+        const elbow = [-244 - swat * 26, -372 - swat * 30];
+        tube([-96, -250], [-190, -268 - swat * 20], elbow, 35, 22);
+        tube(elbow, [-256 - swat * 30, -398 - swat * 34], [-270 - swat * 34, -410 - swat * 40], 24, 27);
+        blob([[-60, -466], [-24, -420], [-36, -362], [-76, -332], [-130, -336], [-176, -362], [-194, -396], [-176, -436], [-140, -470], [-98, -484]]);
+        const flick = Math.sin(t * .9) > .96 ? 10 : 0;
+        blob([[-176, -438], [-190, -496], [-184, -532], [-154, -508], [-122, -474], [-146, -452]]);
+        blob([[-92, -478], [-56, -520], [-22 + flick, -540], [-22, -502], [-34, -446], [-62, -462]]);
+        return swat;
+    }
+    function cat(t) {
+        const shade = x.createRadialGradient(2560, 1975, 10, 2560, 1975, 260);
+        shade.addColorStop(0, 'rgba(3,5,3,.8)'); shade.addColorStop(1, 'rgba(3,5,3,0)');
+        x.save(); x.translate(2560, 1975); x.scale(1, .13); x.translate(-2560, -1975); x.fillStyle = shade; x.fillRect(2300, 1715, 520, 520); x.restore();
+        x.save(); x.translate(-7, -8); x.fillStyle = '#6f805c'; catShape(t); x.restore();
+        x.fillStyle = '#070907'; const swat = catShape(t);
+        const open = (t % 4.3) < .14 ? .12 : 1; // blink
+        x.fillStyle = '#d3d873';
+        for (const [a, b, r] of [[-150, -416, 9], [-96, -426, 11]]) { x.beginPath(); x.ellipse(...P(a, b), r * 1.12, r * 1.23 * open, 0, 0, 7); x.fill(); }
+        // the leaf it keeps missing
+        const X = 2108 + Math.sin(t * 1.2) * 26 - swat * 30, Y = 1420 + Math.sin(t * 2.4 + 1) * 22 - swat * 46;
+        maple(X, Y, 42, t * .8 + swat * 2, .55 + .3 * Math.abs(Math.sin(t * 1.5)), '#c6d28a');
+    }
+
     function draw(t) {
         x.setTransform(1, 0, 0, 1, 0, 0);
-        x.fillStyle = '#1b231b'; x.fillRect(0, 0, c.width, c.height);
+        x.fillStyle = '#0a0e0a'; x.fillRect(0, 0, c.width, c.height);
         x.setTransform(s, 0, 0, s, ox, oy);
-        put('bg');
-        const bg = img.bg;
-        if (bg && bg.complete && bg.naturalWidth) { // the lake ripples: thin slices slide side to side
-            const q = bg.naturalWidth / 3840;
-            for (let y = 1340; y < 2160; y += 10) {
-                const k = (y - 1340) / 820, dx = Math.sin(t * 1.3 + y * .045) * (2 + k * 9);
-                x.drawImage(bg, 0, y * q, 3840 * q, 10 * q, dx, y, 3840, 10);
-            }
+        layer('forest');
+        layer('leaves', Math.sin(t * .7) * 9 + Math.sin(t * 1.9) * 3, Math.sin(t * 1.1 + 1) * 5);
+        for (const f of falling) {
+            const y = (f.y + t * f.v) % 1640 - 40, X = f.x + Math.sin(t * .8 + f.p) * 60;
+            maple(X, y, f.r, f.p + t * .6, .35 + .5 * Math.abs(Math.sin(t + f.p)), '#a9bd7f');
         }
-        for (const g of glints) {
-            const a = Math.sin(t * g.v * 1.6 + g.p);
-            if (a <= 0) continue;
-            x.globalAlpha = a * (g.path ? .85 : .4);
-            x.fillStyle = g.path ? '#d3d8c4' : '#9aa292';
-            const X = g.x + Math.sin(t * .5 + g.p) * 16, w = g.w * a;
-            x.beginPath(); x.moveTo(X - w, g.y); x.lineTo(X, g.y - g.h); x.lineTo(X + w, g.y); x.lineTo(X, g.y + g.h); x.fill();
+        for (const m of motes) {
+            x.globalAlpha = .25 + .35 * Math.sin(t * m.v * 4 + m.p) ** 2;
+            x.fillStyle = '#e4efc4';
+            x.beginPath(); x.arc(m.x + Math.sin(t * m.v + m.p) * 70, m.y + Math.cos(t * m.v * .8 + m.p) * 46, 4, 0, 7); x.fill();
         }
         x.globalAlpha = 1;
-        put('boat', Math.sin(t * .23) * 40, Math.sin(t * 1.1) * 5);
-        put('tree');
-        put('leaves', Math.sin(t * .8) * 8 + Math.sin(t * 1.9) * 2, Math.sin(t * 1.1 + 1) * 4);
-        put('front');
-        for (const p of petals) {
-            const y = (p.y + t * p.v) % 2200 - 20, X = p.x + t * 18 % 600 + Math.sin(t * .9 + p.p) * 50;
-            x.fillStyle = '#b7bdab';
-            x.beginPath(); x.ellipse(X, y, p.r, p.r * (.25 + .35 * Math.abs(Math.sin(t * 2 + p.p))), p.p + t, 0, 7); x.fill();
+        layer('frame');
+        if (ready('frame')) { // the polished table: thin slices of the reflection slide side to side
+            const q = img.frame.naturalWidth / 3840;
+            x.save();
+            x.beginPath(); x.moveTo(0, 1722); x.lineTo(2045, 1722); x.lineTo(1890, 2160); x.lineTo(0, 2160); x.clip();
+            for (let y = 1722; y < 2160; y += 9) {
+                const dx = Math.sin(t * 1.4 + y * .06) * (1.5 + (y - 1722) / 90);
+                x.drawImage(img.frame, 0, y * q, 3840 * q, 9 * q, dx, y, 3840, 9);
+            }
+            x.restore();
         }
-        x.strokeStyle = '#222822'; x.lineWidth = 8; x.lineJoin = 'round';
-        [[0, 520, 44, 0], [170, 450, 30, 2], [-110, 620, 24, 4]].forEach(([d, y, w, p]) => {
-            const X = (1200 + d + t * 55) % 4400 - 200, Y = y + Math.sin(t * .6 + p) * 22, f = Math.sin(t * 5 + p) * w * .45;
-            x.beginPath(); x.moveTo(X - w, Y - f); x.quadraticCurveTo(X - w * .45, Y - w * .5, X, Y); x.quadraticCurveTo(X + w * .45, Y - w * .5, X + w, Y - f); x.stroke();
-        });
+        cat(t);
     }
     function resize() {
         const d = Math.min(devicePixelRatio || 1, 2, 2560 / innerWidth);
         c.width = Math.round(innerWidth * d); c.height = Math.round(innerHeight * d);
-        portrait = c.width < c.height;
-        // tall screens: keep the girl and tree above the text; wide screens: fill and anchor the bottom
+        const portrait = c.width < c.height;
+        // tall screens: keep the cat above the text; wide screens: fill and anchor the bottom
         s = portrait ? c.height * .69 / 2160 : Math.max(c.width / 3840, c.height / 2160);
-        const focus = portrait ? 1180 : 1920;
+        const focus = portrait ? 2330 : 1920;
         ox = Math.min(0, Math.max(c.width - 3840 * s, c.width / 2 - focus * s));
         oy = portrait ? 0 : c.height - 2160 * s;
         draw(last / 1000);
     }
-    for (const name in LAYERS) {
+    for (const name of ['forest', 'leaves', 'frame']) {
         img[name] = new Image();
         img[name].onload = () => draw(last / 1000);
-        img[name].src = `scene-${name}.webp`;
+        img[name].src = `room-${name}.webp`;
     }
     function loop(ms) {
-        if (ms - last > 45) { last = ms; draw(ms / 1000); }
+        if (ms - last > 40) { last = ms; draw(ms / 1000); }
         requestAnimationFrame(loop);
     }
     addEventListener('resize', resize);

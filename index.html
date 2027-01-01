@@ -232,7 +232,7 @@ nav svg { width:19px; height:19px; fill:currentColor; }
             : h < 18 ? ['evening', 'evening']
             :          ['night', 'night'];
         document.documentElement.dataset.sky = sky;
-        $('now').textContent = `It's ${clock.format(d).toLowerCase()} in ${SITE.location}, ${words} there.${SITE.greeting ? ' ' + SITE.greeting : ''}`;
+        $('now').textContent = `It's ${clock.format(d).toLowerCase()} in ${SITE.location}, ${words} there.${SITE.greeting ? ' ' + SITE.greeting.replaceAll(' ', '\u00a0') : ''}`;
     }
     tick();
     setInterval(tick, 10000);

@@ -159,6 +159,9 @@ nav svg { width:19px; height:19px; fill:currentColor; }
 .scene img[hidden] { display:none; }
 .scene::after { background:linear-gradient(rgba(var(--dark),0) 70%, rgba(var(--dark),.85)); }
 @media (orientation:portrait) { .scene::after { background:linear-gradient(rgba(var(--dark),0) 56%, rgb(var(--dark)) 70%, rgb(var(--dark))); } }
+/* black and white room */
+#lake { filter:grayscale(1) contrast(1.08); }
+:root, [data-sky] { --dark:0,0,0 !important; }
 </style>
 </head>
 <body>

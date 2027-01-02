@@ -161,9 +161,6 @@ nav svg { width:19px; height:19px; fill:currentColor; }
 .scene img[hidden] { display:none; }
 .scene::after { background:linear-gradient(rgba(var(--dark),0) 70%, rgba(var(--dark),.85)); }
 @media (orientation:portrait) { .scene::after { background:linear-gradient(rgba(var(--dark),0) 56%, rgb(var(--dark)) 70%, rgb(var(--dark))); } }
-/* black and white room */
-#lake { filter:grayscale(1) contrast(1.08); }
-:root, [data-sky] { --dark:0,0,0 !important; }
 </style>
 </head>
 <body>
@@ -311,142 +308,79 @@ nav svg { width:19px; height:19px; fill:currentColor; }
 })();
 </script>
 <script>
-// the animated room: forest, swaying leaves, wooden frame with a rippling table, and a cat at play
+// the lake: swaying leaves, moving water, falling maple leaves, and a cat's tail
 (() => {
     const c = document.getElementById('lake'), x = c.getContext('2d');
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const img = {};
+    const load = src => { const i = new Image(); i.onload = () => draw(last / 1000); i.src = src; return i; };
     let s = 1, ox = 0, oy = 0, last = 0;
-    const rnd = (n => () => (n = (n * 16807) % 2147483647) / 2147483647)(311231);
-    const falling = Array.from({ length: 34 }, () => ({ x: rnd() * 2600, y: rnd() * 1500, r: 12 + rnd() * 12, p: rnd() * 7, v: 28 + rnd() * 44 }));
-    const motes = Array.from({ length: 40 }, () => ({ x: 100 + rnd() * 2500, y: 200 + rnd() * 1300, p: rnd() * 7, v: .2 + rnd() * .4 }));
-    const ready = n => img[n] && img[n].complete && img[n].naturalWidth;
-    const layer = (n, dx = 0, dy = 0) => { if (ready(n)) x.drawImage(img[n], dx, dy, 3840, 2160); };
+    const water = [[1291,948],[489,1001],[455,808],[821,833],[1867,846],[599,964],[794,926],[566,831],[928,699],[390,1061],[74,1035],[567,980],[673,803],[2395,930],[1025,1001],[600,967],[1061,917],[28,989],[632,996],[763,915],[865,887],[1963,863],[1187,851],[1035,788],[1849,891],[493,870],[2237,811],[745,805],[596,959],[805,789],[1837,880],[979,761],[469,845],[581,813],[1804,713],[202,846],[1994,787],[1045,859],[657,947],[2418,859],[125,751],[257,737],[1947,745],[50,1009],[1081,1019],[1859,851],[551,844],[170,775],[230,749],[1043,764],[574,945],[1891,828],[69,993],[1325,908],[1679,843],[1771,733],[1887,881],[991,968],[1226,862],[1164,913],[974,965],[1201,835],[1078,820],[926,967],[603,942],[1825,787],[949,998],[603,1063],[233,706],[1178,1014],[647,914],[923,805],[1921,759],[1799,963],[1090,1039],[1007,877],[578,912],[525,815],[771,887],[419,1046],[1883,851],[515,919],[427,930],[967,711],[957,837],[580,1081],[1221,823],[480,751],[2459,935],[737,862],[59,1061],[943,845],[573,924],[928,896],[2271,861],[885,811],[1968,829],[441,952],[1163,1022],[2069,817],[719,948],[1699,930],[1792,1054],[1292,905],[567,1010],[1994,777],[722,905],[833,847],[769,945],[1770,931],[465,1071],[1004,934],[451,1040],[1021,824],[1775,931],[820,889],[1217,1057],[2268,845],[1153,870],[1023,1001],[1049,737],[201,774],[1182,1031],[1091,870],[687,893],[1066,1039],[775,820],[1837,903],[419,981],[2455,817],[567,901],[1317,887],[1810,1017],[1786,907],[471,1057],[1792,1027],[1935,874],[490,881],[45,918],[911,813],[469,909],[1935,887],[725,898],[1154,852],[1259,894],[475,774],[244,757],[51,1022],[2455,891],[711,947],[737,845],[573,827],[1141,877],[1300,861],[1128,753],[723,875],[1681,953],[944,854],[1004,1066],[28,941],[1030,843],[955,801],[1031,736],[827,834],[755,803],[1132,777],[1887,817],[433,885],[1031,760],[1789,885],[1794,773],[2064,806],[2305,882],[569,805],[1843,705],[2055,853],[2055,823],[845,901],[2215,837],[615,911],[2295,819],[1837,880],[2454,875],[1924,747],[675,814],[97,1089],[40,931],[1939,743],[415,1079],[639,827],[1310,878],[594,790],[1187,948],[2058,821],[941,1011],[1153,839],[621,893],[885,933],[217,723],[933,739],[1751,940],[525,995],[723,731],[1274,853],[594,986],[967,862],[79,1017],[2393,801],[1153,816],[1197,964],[1001,893],[958,1023],[540,853],[992,959],[976,981],[2459,945],[1078,861],[1185,904],[1085,833],[1201,946],[234,733],[950,829],[968,854],[186,807],[2351,836],[1075,729],[2157,857],[644,817],[1019,945],[31,913],[487,905],[2351,955],[700,794],[153,773],[168,803],[1679,841],[680,730],[493,855],[549,1001],[1384,915],[2320,865],[698,955],[1054,802],[2021,802],[205,859],[1729,829],[2367,917],[981,900],[1168,939],[1917,755],[974,765],[931,939],[2335,819],[1617,840],[1690,858],[2263,841],[2124,839],[122,703],[829,910],[1217,1061],[1769,900],[1952,783],[2431,828],[425,1052],[131,738],[1953,801],[2212,847],[503,796],[671,975],[581,1060],[163,699],[543,921],[120,715],[1922,861],[1807,967],[2411,905],[1010,755],[539,860],[1054,823],[2435,913],[973,989],[991,970],[636,918],[767,793],[2071,813],[1269,881],[493,1085],[2425,935],[437,1006],[1815,1049],[43,991],[1217,860],[666,783],[1900,861],[995,1008],[1861,845],[220,809],[2359,923],[1135,1034],[1104,999]];
+    const [catX, catY] = [1640, 959];
+    const rnd = (n => () => (n = (n * 16807) % 2147483647) / 2147483647)(20270102);
+    const tones = ['#d6e89c', '#b4d077', '#eef5c4'];
+    const falling = Array.from({ length: 34 }, () => ({ x: 420 + rnd() * 1900, y: rnd() * 1000, r: 6 + rnd() * 8, v: 16 + rnd() * 24, p: rnd() * 7, c: tones[rnd() * 3 | 0] }));
+    const base = load('lake-base.webp');
+    const leaves = [0, 1, 2].map(i => load(`lake-leaves-${i}.webp`));
 
     function maple(X, Y, r, spin, flat, colour) {
         x.save(); x.translate(X, Y); x.scale(1, flat); x.rotate(spin);
         x.fillStyle = colour; x.beginPath();
         for (let i = 0; i < 14; i++) {
-            const a = i / 14 * Math.PI * 2, k = i % 2 ? r * .36 : r;
-            x[i ? 'lineTo' : 'moveTo'](Math.cos(a) * k, Math.sin(a) * k);
+            const a = i / 14 * Math.PI * 2, q = i % 2 ? r * .36 : r;
+            x.lineTo(Math.cos(a) * q, Math.sin(a) * q);
         }
         x.fill(); x.restore();
     }
 
-    function clover(X, Y, r, spin, flat, colour) { // four heart-shaped leaflets and a stem
-        x.save(); x.translate(X, Y); x.scale(1, flat); x.rotate(spin);
-        x.fillStyle = x.strokeStyle = colour; x.lineCap = 'round';
-        x.lineWidth = r * .11; x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(r * .35, r * .4, r * .45, r * .85, r * .55, r * 1.45); x.stroke();
-        for (let i = 0; i < 4; i++) {
-            x.beginPath(); x.moveTo(0, 0);
-            x.bezierCurveTo(r * .3, -r * .6, r * 1.15, -r * .56, r * .76, 0);
-            x.bezierCurveTo(r * 1.15, r * .56, r * .3, r * .6, 0, 0);
-            x.fill(); x.rotate(Math.PI / 2);
-        }
-        x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = r * .045;
-        for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(r * .1, 0); x.lineTo(r * .62, 0); x.stroke(); x.rotate(Math.PI / 2); }
-        x.restore();
-    }
-
-    // the cat: the same outline drawn twice, once shifted and pale for the light on its back
-    const P = (a, b) => [2480 + a * 1.12, 1960 + b * 1.12];
-    function blob(pts) { // smooth closed curve through the points
-        const q = pts.map(p => P(...p)), n = q.length;
-        x.beginPath(); x.moveTo(...q[0]);
-        for (let i = 0; i < n; i++) {
-            const [a, b, c_, d] = [-1, 0, 1, 2].map(j => q[(i + j + n) % n]);
-            x.bezierCurveTo(b[0] + (c_[0] - a[0]) / 6, b[1] + (c_[1] - a[1]) / 6, c_[0] - (d[0] - b[0]) / 6, c_[1] - (d[1] - b[1]) / 6, c_[0], c_[1]);
-        }
-        x.fill();
-    }
-    function tube(a, b, c_, r0, r1) {
-        for (let i = 0; i <= 60; i++) {
-            const t = i / 60, at = k => (1 - t) ** 2 * a[k] + 2 * (1 - t) * t * b[k] + t * t * c_[k];
-            x.beginPath(); x.arc(...P(at(0), at(1)), (r0 + (r1 - r0) * t) * 1.12, 0, 7); x.fill();
-        }
-    }
-    function catShape(t) {
-        const swish = Math.sin(t * 1.7), swat = Math.pow(Math.max(0, Math.sin(t * 2.4)), 2) * (Math.sin(t * .5) > -.3 ? 1 : 0);
-        const mid = [262 + swish * 14, -150], end = [178 + swish * 60, -288 + Math.abs(swish) * 18];
-        tube([70, -45], [300, 10], mid, 34, 24);
-        tube(mid, [230 + swish * 40, -262], end, 24, 17);
-        blob([[132, -60], [128, -160], [70, -238], [2, -300], [-52, -352], [-112, -330], [-134, -252], [-112, -160], [-82, -70], [-30, -18], [70, 0]]);
-        blob([[-6, -150], [66, -192], [138, -136], [150, -60], [104, -6], [20, 0], [-24, -62]]);
-        blob([[-66, -22], [10, -30], [34, -8], [4, 4], [-62, 4], [-84, -8]]);
-        tube([-76, -210], [-92, -110], [-106, -14], 32, 22);
-        blob([[-134, -22], [-102, -36], [-78, -14], [-92, 2], [-130, 2]]);
-        const elbow = [-244 - swat * 26, -372 - swat * 30];
-        tube([-96, -250], [-190, -268 - swat * 20], elbow, 35, 22);
-        tube(elbow, [-256 - swat * 30, -398 - swat * 34], [-270 - swat * 34, -410 - swat * 40], 24, 27);
-        blob([[-60, -466], [-24, -420], [-36, -362], [-76, -332], [-130, -336], [-176, -362], [-194, -396], [-176, -436], [-140, -470], [-98, -484]]);
-        const flick = Math.sin(t * .9) > .96 ? 10 : 0;
-        blob([[-176, -438], [-190, -496], [-184, -532], [-154, -508], [-122, -474], [-146, -452]]);
-        blob([[-92, -478], [-56, -520], [-22 + flick, -540], [-22, -502], [-34, -446], [-62, -462]]);
-        return swat;
-    }
-    function cat(t) {
-        const shade = x.createRadialGradient(2560, 1975, 10, 2560, 1975, 260);
-        shade.addColorStop(0, 'rgba(3,5,3,.8)'); shade.addColorStop(1, 'rgba(3,5,3,0)');
-        x.save(); x.translate(2560, 1975); x.scale(1, .13); x.translate(-2560, -1975); x.fillStyle = shade; x.fillRect(2300, 1715, 520, 520); x.restore();
-        x.save(); x.translate(-7, -8); x.fillStyle = '#6f805c'; catShape(t); x.restore();
-        x.fillStyle = '#070907'; const swat = catShape(t);
-        const open = (t % 4.3) < .14 ? .12 : 1; // blink
-        x.fillStyle = '#d3d873';
-        for (const [a, b, r] of [[-150, -416, 9], [-96, -426, 11]]) { x.beginPath(); x.ellipse(...P(a, b), r * 1.12, r * 1.23 * open, 0, 0, 7); x.fill(); }
-        // the four leaf clover it keeps missing
-        const X = 2108 + Math.sin(t * 1.2) * 26 - swat * 30, Y = 1420 + Math.sin(t * 2.4 + 1) * 22 - swat * 46;
-        clover(X, Y, 60, t * .8 + swat * 2, .7 + .25 * Math.abs(Math.sin(t * 1.5)), '#78835c');
-    }
-
     function draw(t) {
         x.setTransform(1, 0, 0, 1, 0, 0);
-        x.fillStyle = '#0a0e0a'; x.fillRect(0, 0, c.width, c.height);
+        x.fillStyle = '#0a0f0a'; x.fillRect(0, 0, c.width, c.height);
+        if (!base.naturalWidth) return;
         x.setTransform(s, 0, 0, s, ox, oy);
-        layer('forest');
-        layer('leaves', Math.sin(t * .7) * 9 + Math.sin(t * 1.9) * 3, Math.sin(t * 1.1 + 1) * 5);
+        x.drawImage(base, 0, 0);
+
+        x.lineCap = 'round'; x.lineWidth = 2.5; x.strokeStyle = '#e6f2c6';
+        water.forEach(([wx, wy], i) => {
+            const glint = Math.sin(t * (.7 + i % 5 * .17) + i * 2.4);
+            if (glint < .1) return;
+            const len = 14 + i % 7 * 6, slide = Math.sin(t * .4 + i) * 6;
+            x.globalAlpha = (glint - .1) * .6;
+            x.beginPath(); x.moveTo(wx + 4 + slide, wy); x.lineTo(wx + 4 + slide + len * .8, wy); x.stroke();
+        });
+        x.globalAlpha = 1;
+
+        // the tail hanging off the back of the bench
+        const swing = Math.sin(t * 1.7) * 22 + Math.sin(t * .63) * 10;
+        x.strokeStyle = '#0b100a'; x.lineWidth = 16;
+        x.beginPath(); x.moveTo(catX + 22, catY - 3); x.quadraticCurveTo(catX + 78, catY + 10, catX + 56 + swing, catY + 62); x.stroke();
+
+        leaves.forEach((layer, i) => {
+            if (!layer.naturalWidth) return;
+            const dx = Math.sin(t * .8 + i * 2.1) * 5 + Math.sin(t * 1.9 + i) * 1.6;
+            x.drawImage(layer, dx, Math.sin(t * 1.1 + i * 1.3) * 3);
+        });
+
         for (const f of falling) {
-            const y = (f.y + t * f.v) % 1640 - 40, X = f.x + Math.sin(t * .8 + f.p) * 60;
-            maple(X, y, f.r, f.p + t * .6, .35 + .5 * Math.abs(Math.sin(t + f.p)), '#a9bd7f');
-        }
-        for (const m of motes) {
-            x.globalAlpha = .25 + .35 * Math.sin(t * m.v * 4 + m.p) ** 2;
-            x.fillStyle = '#e4efc4';
-            x.beginPath(); x.arc(m.x + Math.sin(t * m.v + m.p) * 70, m.y + Math.cos(t * m.v * .8 + m.p) * 46, 4, 0, 7); x.fill();
+            const y = (f.y + t * f.v) % 1060;
+            const X = f.x + Math.sin(t * .7 + f.p) * 40 - y * .12;
+            x.globalAlpha = Math.min(1, y / 120, (1060 - y) / 120);
+            maple(X, 140 + y, f.r, t * .6 + f.p, .45 + .35 * Math.abs(Math.sin(t + f.p)), f.c);
         }
         x.globalAlpha = 1;
-        layer('frame');
-        if (ready('frame')) { // the polished table: thin slices of the reflection slide side to side
-            const q = img.frame.naturalWidth / 3840;
-            x.save();
-            x.beginPath(); x.moveTo(0, 1722); x.lineTo(2045, 1722); x.lineTo(1890, 2160); x.lineTo(0, 2160); x.clip();
-            for (let y = 1722; y < 2160; y += 9) {
-                const dx = Math.sin(t * 1.4 + y * .06) * (1.5 + (y - 1722) / 90);
-                x.drawImage(img.frame, 0, y * q, 3840 * q, 9 * q, dx, y, 3840, 9);
-            }
-            x.restore();
-        }
-        cat(t);
     }
+
     function resize() {
-        const d = Math.min(devicePixelRatio || 1, 2, 2560 / innerWidth);
+        const d = Math.min(devicePixelRatio || 1, 2);
         c.width = Math.round(innerWidth * d); c.height = Math.round(innerHeight * d);
         const portrait = c.width < c.height;
-        // tall screens: keep the cat above the text; wide screens: fill and anchor the bottom
-        s = portrait ? c.height * .69 / 2160 : Math.max(c.width / 3840, c.height / 2160);
-        const focus = portrait ? 2330 : 1920;
-        ox = Math.min(0, Math.max(c.width - 3840 * s, c.width / 2 - focus * s));
-        oy = portrait ? 0 : c.height - 2160 * s;
+        s = portrait ? c.height * .8 / 1440 : Math.max(c.width / 2560, c.height / 1440);
+        // on a phone, keep the bench and the cat in the middle
+        ox = portrait ? Math.min(0, Math.max(c.width - 2560 * s, c.width / 2 - 1550 * s)) : (c.width - 2560 * s) / 2;
+        oy = portrait ? 0 : (c.height - 1440 * s) * .6;
         draw(last / 1000);
     }
-    for (const name of ['forest', 'leaves', 'frame']) {
-        img[name] = new Image();
-        img[name].onload = () => draw(last / 1000);
-        img[name].src = `room-${name}.webp`;
-    }
-    function loop(ms) {
-        if (ms - last > 40) { last = ms; draw(ms / 1000); }
-        requestAnimationFrame(loop);
-    }
+
+    function loop(ms) { if (ms - last > 33) { last = ms; draw(ms / 1000); } requestAnimationFrame(loop); }
     addEventListener('resize', resize);
     resize();
     if (!still) requestAnimationFrame(loop);
